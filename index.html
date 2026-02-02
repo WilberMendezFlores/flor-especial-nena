@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Propuesta Especial</title>
+    <style>
+        /* IMPORTACIÓN DE FUENTES ELEGANTES */
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@300;500;800&display=swap');
+
+        /* ESTILOS GENERALES */
+        body {
+            margin: 0;
+            overflow: hidden; /* Evita barras de desplazamiento */
+            background-color: #050505; /* Negro profundo */
+            color: white;
+            font-family: 'Montserrat', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            touch-action: none; /* Mejora respuesta en móviles */
+        }
+
+        /* --- FASE 1: LOGIN (FECHA) --- */
+        #login-container {
+            text-align: center;
+            z-index: 100;
+            background: rgba(20, 20, 20, 0.7);
+            padding: 3rem;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(191, 163, 232, 0.3);
+            box-shadow: 0 0 40px rgba(0,0,0,0.7);
+            transition: all 0.5s ease;
+        }
+
+        h2 { margin-top: 0; color: #dcdcdc; letter-spacing: 1px; }
+
+        input {
+            padding: 12px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            border: 2px solid #555;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            outline: none;
+            text-align: center;
+            margin-top: 15px;
+            width: 220px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus { border-color: #bfa3e8; box-shadow: 0 0 10px rgba(191, 163, 232, 0.3); }
+
+        button.start-btn {
+            margin-top: 25px;
+            padding: 12px 35px;
+            font-size: 1.1rem;
+            background: linear-gradient(45deg, #bfa3e8, #967bb6);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            color: #fff;
+            font-weight: 800;
+            box-shadow: 0 4px 15px rgba(191, 163, 232, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button.start-btn:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(191, 163, 232, 0.6); }
+
+        .error-msg {
+            color: #ff4d4d;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            display: none;
+            font-weight: 500;
+        }
+
+        /* --- CANVAS (LA FLOR) --- */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            transition: opacity 3s ease-in-out; /* Aparición más suave */
+            z-index: 1;
+        }
+
+        /* --- FASE 2: PREGUNTA (MODAL) --- */
+        #modal-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+            display: none;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .question-box {
+            background: rgba(30, 10, 35, 0.95);
+            padding: 40px 30px;
+            border-radius: 25px;
+            border: 3px solid #bfa3e8;
+            box-shadow: 0 0 50px rgba(191, 163, 232, 0.5);
+            text-align: center;
+            position: relative;
+        }
+
+        .question-text {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3.5rem;
+            color: #fff;
+            margin-bottom: 40px;
+            text-shadow: 0 0 15px #d400ff, 0 0 30px #bfa3e8;
+            line-height: 1.1;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            align-items: center;
+            min-height: 70px;
+            position: relative; /* Necesario para el posicionamiento inicial */
+        }
+
+        .response-btn {
+            padding: 15px 45px;
+            font-size: 1.4rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            transition: transform 0.2s, box-shadow 0.2s;
+            white-space: nowrap;
+        }
+
+        #btn-yes {
+            background: linear-gradient(45deg, #28a745, #1e7e34);
+            color: white;
+            box-shadow: 0 0 20px rgba(40, 167, 69, 0.5);
+            z-index: 2;
+        }
+
+        #btn-yes:hover { transform: scale(1.1); box-shadow: 0 0 30px rgba(40, 167, 69, 0.8); }
+
+        #btn-no {
+            background: linear-gradient(45deg, #dc3545, #a71d2a);
+            color: white;
+            box-shadow: 0 0 20px rgba(220, 53, 69, 0.5);
+            position: absolute; /* Posición absoluta inicial dentro del grupo */
+            right: 10%; /* Ubicación inicial aproximada */
+            transition: all 0.15s ease-out; /* Movimiento rápido pero fluido */
+            z-index: 1000; /* Asegurar que siempre esté visible si se superpone */
+        }
+
+        /* --- FASE 3: MENSAJE FINAL --- */
+        #final-msg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            opacity: 0;
+            z-index: 200;
+            pointer-events: none;
+            width: 100%;
+            transition: opacity 1s ease;
+        }
+
+        #final-text {
+            font-family: 'Dancing Script', cursive;
+            font-size: 6vw; /* Tamaño responsivo */
+            color: #fff;
+            text-shadow: 0 0 20px #bfa3e8, 0 0 50px #ff00de, 0 0 80px #ff00de;
+            animation: pulseText 2s infinite ease-in-out;
+        }
+
+        @keyframes pulseText {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.05); opacity: 1; text-shadow: 0 0 60px #ff00de, 0 0 100px #ff00de; }
+        }
+
+        /* Ajustes para pantallas pequeñas */
+        @media (max-width: 600px) {
+            .question-text { font-size: 2.5rem; }
+            .response-btn { padding: 12px 30px; font-size: 1.1rem; }
+            #final-text { font-size: 4rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-container">
+        <h2>🔒 Acceso Privado</h2>
+        <p style="margin-bottom: 5px; opacity: 0.8;">Introduce la fecha clave</p>
+        <input type="text" id="date-input" placeholder="DD/MM/YY" autocomplete="off" maxlength="8">
+        <br>
+        <button class="start-btn" onclick="checkDate()">Validar</button>
+        <p class="error-msg" id="error-msg">❌ Fecha incorrecta</p>
+    </div>
+
+    <canvas id="flowerCanvas"></canvas>
+
+    <div id="modal-container">
+        <div class="question-box">
+            <div class="question-text">¿Quieres ser mi San Valentín?</div>
+            
+            <div class="btn-group">
+                <button id="btn-yes" class="response-btn" onclick="acceptProposal()">¡SÍ, CLARO!</button>
+                <button id="btn-no" class="response-btn">NO</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="final-msg">
+        <div id="final-text">Sabía que dirías que SÍ ❤️</div>
+    </div>
+
+    <script>
+        // ==========================================
+        // LÓGICA GRÁFICA AVANZADA (La Flor)
+        // ==========================================
+        const canvas = document.getElementById('flowerCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let animationId;
+        const petals = [];
+        
+        // Configuración Ajustada para una flor MÁS GRANDE y densa
+        let numPetals = 120; 
+        let colorConfig = { h: 265, s: 75, l: 60 }; // Lila vibrante
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize(); // Inicializar tamaño
+
+        class Petal {
+            constructor(angle, length, width, speed) {
+                this.angle = angle;
+                // La longitud base define el tamaño final
+                this.targetLength = length; 
+                this.currentLength = 0; // Para animación de crecimiento
+                this.width = width;
+                this.growthSpeed = speed * (0.5 + Math.random());
+                this.oscillation = Math.random() * Math.PI;
+                // Variación sutil de color por pétalo
+                this.hueOff = Math.random() * 30 - 15;
+            }
+
+            draw() {
+                // Animación de crecimiento inicial suave
+                if (this.currentLength < this.targetLength) {
+                    this.currentLength += (this.targetLength - this.currentLength) * this.growthSpeed;
+                }
+                
+                this.oscillation += 0.015; // Velocidad de "respiración"
+                
+                // Efecto orgánico: el pétalo respira y se ondula
+                const dynamicLen = this.currentLength + Math.sin(this.oscillation) * 3;
+                
+                ctx.save();
+                ctx.translate(width / 2, height / 2);
+                ctx.rotate(this.angle);
+                
+                // Dibujo del pétalo con curvas cuadráticas
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                // El punto de control define la curvatura
+                ctx.quadraticCurveTo(this.width, dynamicLen * 0.6, 0, dynamicLen);
+                ctx.quadraticCurveTo(-this.width, dynamicLen * 0.6, 0, 0);
+                ctx.closePath();
+                
+                // Color dinámico HSL
+                const hue = colorConfig.h + this.hueOff;
+                // Gradiente radial para dar volumen
+                let grd = ctx.createRadialGradient(0, dynamicLen/2, 0, 0, dynamicLen/2, dynamicLen);
+                grd.addColorStop(0, `hsla(${hue}, ${colorConfig.s}%, ${colorConfig.l + 10}%, 0.9)`);
+                grd.addColorStop(1, `hsla(${hue}, ${colorConfig.s - 10}%, ${colorConfig.l - 10}%, 0.8)`);
+
+                ctx.fillStyle = grd;
+                // Borde brillante sutil
+                ctx.strokeStyle = `hsla(${hue}, 100%, 85%, 0.5)`;
+                ctx.lineWidth = 1.5;
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.restore();
+            }
+        }
+
+        function createFlower() {
+            petals.length = 0;
+            // Ángulo Áureo para distribución natural (Filotaxis)
+            const goldenAngle = 137.50776; 
+            
+            for (let i = 0; i < numPetals; i++) {
+                const angle = i * goldenAngle * (Math.PI / 180);
+                // AJUSTE #1: FÓRMULA DE TAMAÑO AUMENTADA
+                // Base más grande (60) y multiplicador mayor (45) para flor gigante
+                const len = 60 + Math.sqrt(i) * 45; 
+                const wid = 8 + i * 0.4; // Ancho proporcional
+                petals.push(new Petal(angle, len, wid, 0.02));
+            }
+        }
+
+        function animate() {
+            // Rastro semi-transparente para movimiento fluido
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.08)'; 
+            ctx.fillRect(0, 0, width, height);
+            
+            petals.forEach(p => p.draw());
+            
+            // Rotación hipnótica muy lenta de todo el conjunto
+            ctx.save();
+            ctx.translate(width/2, height/2);
+            // Rotación basada en el tiempo para suavidad absoluta
+            ctx.rotate(Date.now() * 0.00015);
+            ctx.translate(-width/2, -height/2);
+            ctx.restore();
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // ==========================================
+        // LÓGICA DE INTERACCIÓN Y FLUJO
+        // ==========================================
+
+        // 1. Validación de la Fecha
+        function checkDate() {
+            const input = document.getElementById('date-input');
+            // Limpiar espacios y validar
+            const val = input.value.trim();
+            const loginBox = document.getElementById('login-container');
+            const err = document.getElementById('error-msg');
+            
+            if (val === '21/12/25') {
+                // Éxito: Desaparecer login
+                err.style.display = 'none';
+                input.style.borderColor = '#555';
+                loginBox.style.opacity = '0';
+                loginBox.style.transform = 'scale(0.9) translateY(-20px)';
+                // Esperar a que termine la transición para iniciar la siguiente fase
+                setTimeout(() => {
+                    loginBox.style.display = 'none';
+                    startFlowerShow();
+                }, 500);
+            } else {
+                // Error: Mostrar mensaje y animar temblor
+                err.style.display = 'block';
+                input.style.borderColor = '#ff4d4d';
+                input.focus();
+                // Animación de negación (shake)
+                loginBox.animate([
+                    { transform: 'translateX(0)' },
+                    { transform: 'translateX(-12px)' },
+                    { transform: 'translateX(12px)' },
+                    { transform: 'translateX(-8px)' },
+                    { transform: 'translateX(8px)' },
+                    { transform: 'translateX(0)' }
+                ], { duration: 400, easing: 'ease-in-out' });
+            }
+        }
+
+        // Permitir Enter para enviar
+        document.getElementById('date-input').addEventListener('keypress', (e) => {
+            if(e.key === 'Enter') checkDate();
+        });
+
+        // 2. Secuencia de la Flor y Aparición del Modal
+        function startFlowerShow() {
+            canvas.style.opacity = '1';
+            createFlower(); // Generar la flor gigante
+            animate(); // Iniciar bucle de animación
+            
+            // Temporizador: 4.5 segundos de contemplación antes de la pregunta
+            setTimeout(() => {
+                const modal = document.getElementById('modal-container');
+                modal.style.display = 'block';
+                // Pequeña animación de entrada para el modal
+                modal.style.opacity = '0';
+                modal.style.transform = 'translate(-50%, -40%)';
+                setTimeout(() => {
+                   modal.style.opacity = '1';
+                   modal.style.transform = 'translate(-50%, -50%)';
+                }, 50);
+                
+                // Activar el comportamiento evasivo del botón NO
+                activateNoButton();
+            }, 4500);
+        }
+
+        // 3. Lógica del Botón "NO" Evasivo (AJUSTE #2: Contención en pantalla)
+        const btnNo = document.getElementById('btn-no');
+        
+        function activateNoButton() {
+             // Event listeners para ratón y toque
+            btnNo.addEventListener('mouseover', teletransportarBoton);
+            btnNo.addEventListener('touchstart', teletransportarBoton, {passive: false});
+        }
+
+        function teletransportarBoton(e) {
+            if(e && e.cancelable) e.preventDefault(); // Prevenir click en móviles
+            
+            // Obtener dimensiones EXACTAS del botón en este momento
+            const rect = btnNo.getBoundingClientRect();
+            const btnW = rect.width;
+            const btnH = rect.height;
+            
+            // Obtener dimensiones de la ventana visible
+            const winW = window.innerWidth;
+            const winH = window.innerHeight;
+            
+            // Definir márgenes de seguridad para que no quede pegado al borde
+            const marginX = 30; 
+            const marginY = 30;
+
+            // Calcular el espacio máximo disponible asegurando que el botón quepa
+            const maxX = winW - btnW - marginX;
+            const maxY = winH - btnH - marginY;
+
+            // Generar coordenadas aleatorias DENTRO de los límites seguros
+            // Math.max asegura que no sea menor que el margen inicial
+            const newX = Math.max(marginX, Math.random() * maxX);
+            const newY = Math.max(marginY, Math.random() * maxY);
+            
+            // Aplicar el movimiento
+            // Usamos 'fixed' para moverlo relativo a la ventana, no a su contenedor padre
+            btnNo.style.position = 'fixed'; 
+            // Resetear márgenes o transformaciones que puedan afectar la posición
+            btnNo.style.margin = '0'; 
+            btnNo.style.right = 'auto'; // Quitar la posición inicial
+            btnNo.style.left = `${newX}px`;
+            btnNo.style.top = `${newY}px`;
+        }
+
+        // 4. Aceptación de la Propuesta (Final Feliz)
+        function acceptProposal() {
+            const modal = document.getElementById('modal-container');
+            const finalDiv = document.getElementById('final-msg');
+            
+            // Ocultar la pregunta suavemente
+            modal.style.opacity = '0';
+            setTimeout(() => modal.style.display = 'none', 500);
+            
+            // Intensificar la animación de fondo para celebrar
+            colorConfig.h = 315; // Cambiar a Rosa/Magenta intenso
+            colorConfig.l = 65;  // Más brillante
+            colorConfig.s = 85;  // Más saturado
+            numPetals = 180;     // Aumentar densidad significativamente
+            createFlower();      // Regenerar con nuevos parámetros
+            
+            // Mostrar mensaje final
+            finalDiv.style.display = 'block';
+            // Pequeño retraso para que el texto entre después de que la flor cambie
+            setTimeout(() => finalDiv.style.opacity = '1', 300);
+        }
+
+    </script>
+</body>
+</html>
